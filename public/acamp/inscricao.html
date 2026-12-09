@@ -135,7 +135,7 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--bd);border-
 
   <section class="step hide" id="stResp">
     <h2><span class="n" id="nResp">3.</span> Quem vai pagar</h2>
-    <p class="hint">Esses dados vão no boleto. Se a inscrição for de menor de idade, coloque o responsável.</p>
+    <p class="hint">A secretaria usa esses dados para gerar o boleto. Se a inscrição for de menor de idade, coloque o responsável.</p>
     <div class="row2">
       <div class="f" data-req><label for="rNome">Nome completo do pagador</label><input type="text" id="rNome" autocomplete="name"><div class="err">Informe o nome.</div></div>
       <div class="f" data-req data-cpf><label for="rCpf">CPF</label><input type="text" id="rCpf" inputmode="numeric" placeholder="000.000.000-00"><div class="err">CPF inválido.</div></div>
@@ -316,7 +316,7 @@ function calcular(){
   $('#opt2x').classList.toggle('hide', !pode2x);
   if(!pode2x){ const sel=document.querySelector('input[name=pag][value="2x"]'); if(sel.checked){ sel.checked=false; document.querySelector('input[name=pag][value=avista]').checked=true; } }
   $('#sem2x').textContent = h<=VIRADA ? '' : 'O parcelamento em 2x vale para inscrições feitas até 31/12/2026.';
-  $('#avTxt').textContent = total ? `Boleto ou Pix de ${brl(total)}, vence em ${fdate(venc1)}.` : 'Sem valor a pagar.';
+  $('#avTxt').textContent = total ? `Boleto de ${brl(total)}, vence em ${fdate(venc1)}.` : 'Sem valor a pagar.';
   const p1 = Math.ceil(total/2*100)/100, p2 = Math.round((total-p1)*100)/100;
   $('#dxTxt').textContent = `Entrada de ${brl(p1)} em ${fdate(venc1)} e ${brl(p2)} em ${fdate(venc2)}.`;
   const pag = document.querySelector('input[name=pag]:checked')?.value;
@@ -378,22 +378,14 @@ async function enviarInscricao(payload){
 }
 const reais = c => brl(c/100);
 const dataBRiso = s => s.split('-').reverse().join('/');
-function copiarBtn(btn, txt, rotulo){
-  btn.addEventListener('click',()=>{ navigator.clipboard.writeText(txt).then(()=>{ btn.textContent='Copiado!'; setTimeout(()=>btn.textContent=rotulo,1800); }).catch(()=>{ btn.textContent='Não deu para copiar'; }); });
-}
 function mostrarBoletos(res){
   const box=$('#boletos'); box.innerHTML='';
-  res.boletos.forEach((b,i)=>{
+  (res.parcelas||[]).forEach((p,i,arr)=>{
     const el=document.createElement('div'); el.className='bol';
     const h=document.createElement('h3');
-    const t=document.createElement('span'); t.textContent = res.boletos.length>1 ? (i===0?'1ª parcela (entrada)':'2ª parcela') : 'Pagamento';
-    const v=document.createElement('span'); v.textContent = reais(b.valor)+' · vence '+dataBRiso(b.vencimento);
-    h.append(t,v); el.append(h);
-    const acts=document.createElement('div'); acts.className='acts';
-    if(b.pdf && /^https:\/\//.test(b.pdf)){ const a=document.createElement('a'); a.className='pdf'; a.href=b.pdf; a.target='_blank'; a.rel='noopener'; a.textContent='Abrir boleto (PDF)'; acts.append(a); }
-    if(b.pixCopiaECola){ const x=document.createElement('button'); x.type='button'; x.textContent='Copiar Pix'; copiarBtn(x,b.pixCopiaECola,'Copiar Pix'); acts.append(x); }
-    if(b.linhaDigitavel){ const x=document.createElement('button'); x.type='button'; x.textContent='Copiar código de barras'; copiarBtn(x,b.linhaDigitavel,'Copiar código de barras'); acts.append(x); }
-    el.append(acts); box.append(el);
+    const t=document.createElement('span'); t.textContent = arr.length>1 ? (i===0?'1ª parcela (entrada)':'2ª parcela') : 'Pagamento à vista';
+    const v=document.createElement('span'); v.textContent = reais(p.valor)+' · vence '+dataBRiso(p.vencimento);
+    h.append(t,v); el.append(h); box.append(el);
   });
 }
 
@@ -431,8 +423,7 @@ $('#enviar').addEventListener('click', async ()=>{
   btn.disabled=true; btn.textContent='Inscrição enviada';
   $('#form').querySelectorAll('input,textarea,button').forEach(x=>x.disabled=true);
   $('#resMsg').textContent = res.total===0 ? 'Não há valor a pagar. Guarde o código da inscrição.'
-    : res.boletoPendente ? 'Sua inscrição foi registrada, mas o boleto não saiu agora. A secretaria vai enviar pelo WhatsApp informado.'
-    : 'Pague pelo boleto ou pelo Pix abaixo. Guarde este resumo.';
+    : 'A secretaria vai enviar o boleto pelo WhatsApp informado. Guarde este resumo.';
   mostrarBoletos(res);
   $('#resumo').textContent = resumoTexto(c, res.codigo);
   $('#done').classList.remove('hide');

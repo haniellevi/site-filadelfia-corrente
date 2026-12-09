@@ -61,9 +61,7 @@ export const ABAS = {
     nome: "Inscrições",
     colunas: [
       "Data", "Código", "Tipo", "Pessoas", "Pagador", "CPF", "WhatsApp", "E-mail", "Total (R$)", "Forma",
-      "Parcela 1 (R$)", "Vencimento 1", "Boleto 1", "Status 1", "PDF 1",
-      "Parcela 2 (R$)", "Vencimento 2", "Boleto 2", "Status 2", "PDF 2",
-      "Situação", "Observação",
+      "Parcela 1 (R$)", "Vencimento 1", "Parcela 2 (R$)", "Vencimento 2", "Situação", "Observação",
     ],
   },
   participantes: {
@@ -108,37 +106,4 @@ export async function adicionarLinhas(aba: string, linhas: (string | number)[][]
     method: "POST",
     body: JSON.stringify({ values: linhas }),
   });
-}
-
-/** Procura o id do boleto nas colunas "Boleto 1/2" e atualiza o status e a situação da inscrição. */
-export async function marcarBoleto(idBoleto: string, status: string) {
-  const aba = ABAS.inscricoes;
-  const dados = await api(`/values/${faixa(aba.nome, "A:V")}`);
-  const linhas: string[][] = dados.values ?? [];
-  const col = (nome: string) => aba.colunas.indexOf(nome as never);
-  const letra = (i: number) => String.fromCharCode(65 + i);
-  for (let r = 1; r < linhas.length; r++) {
-    const linha = linhas[r];
-    for (const n of [1, 2]) {
-      if (linha[col(`Boleto ${n}`)] !== idBoleto) continue;
-      linha[col(`Status ${n}`)] = status;
-      const status1 = linha[col("Status 1")] ?? "";
-      const status2 = linha[col("Status 2")] ?? "";
-      const pagos = [status1, status2].filter((s) => s === "PAID").length;
-      const total = [linha[col("Boleto 1")], linha[col("Boleto 2")]].filter(Boolean).length;
-      const situacao = pagos === total ? "Pago" : pagos > 0 ? "Entrada paga" : "Aguardando pagamento";
-      await api(`/values:batchUpdate`, {
-        method: "POST",
-        body: JSON.stringify({
-          valueInputOption: "RAW",
-          data: [
-            { range: `'${aba.nome}'!${letra(col(`Status ${n}`))}${r + 1}`, values: [[status]] },
-            { range: `'${aba.nome}'!${letra(col("Situação"))}${r + 1}`, values: [[situacao]] },
-          ],
-        }),
-      });
-      return true;
-    }
-  }
-  return false;
 }

@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { calcularPrecos, hojeBrasilia, montarParcelas, brl } from "@/lib/acamp/precos.ts";
 import { validarInscricao } from "@/lib/acamp/validar.ts";
-import { emitirBoleto, type Boleto } from "@/lib/cora.ts";
 import { ABAS, adicionarLinhas } from "@/lib/sheets.ts";
 
 export const runtime = "nodejs";
@@ -26,45 +25,20 @@ export async function POST(req: Request) {
   const parcelas = montarParcelas(precos.total, d.forma, hoje);
   const forma = parcelas.length === 2 ? "2x" : "avista";
   const codigo = "AC27-" + randomBytes(3).toString("hex").toUpperCase();
-  const descricao =
-    d.tipo === "familia"
-      ? `Inscrição ${codigo}: família, ${d.pessoas.length} pessoas`
-      : `Inscrição ${codigo}: ${d.pessoas[0].nome}`;
-
-  const boletos: Boleto[] = [];
-  let erroBoleto = "";
-  try {
-    for (const p of parcelas) {
-      boletos.push(
-        await emitirBoleto({
-          codigo: `${codigo}-${p.numero}`,
-          pagador: { nome: d.pagador.nome, cpf: d.pagador.cpf, email: d.pagador.email || undefined },
-          descricao: parcelas.length > 1 ? `${descricao} (parcela ${p.numero}/2)` : descricao,
-          valor: p.valor,
-          vencimento: p.vencimento,
-        }),
-      );
-    }
-  } catch (e) {
-    erroBoleto = e instanceof Error ? e.message : String(e);
-    console.error("[acamp] erro ao gerar boleto", codigo, erroBoleto);
-  }
-
   const agora = new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
   const cpfFmt = d.pagador.cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
   const colsParcela = (i: number) => {
     const p = parcelas[i];
-    const b = boletos[i];
-    return p ? [reais(p.valor), dataBR(p.vencimento), b?.id ?? "", b?.status ?? "", b?.pdf ?? ""] : ["", "", "", "", ""];
+    return p ? [reais(p.valor), dataBR(p.vencimento)] : ["", ""];
   };
-  const situacao = precos.total === 0 ? "Isento" : erroBoleto ? "Boleto pendente" : "Aguardando pagamento";
+  const situacao = precos.total === 0 ? "Isento" : "Aguardando boleto";
 
   try {
     await adicionarLinhas(ABAS.inscricoes.nome, [
       [
         agora, codigo, d.tipo === "familia" ? "Família" : "Individual", d.pessoas.length,
         d.pagador.nome, cpfFmt, d.pagador.whatsapp, d.pagador.email, reais(precos.total),
-        forma === "2x" ? "2x boleto" : "À vista", ...colsParcela(0), ...colsParcela(1), situacao, erroBoleto,
+        forma === "2x" ? "2x boleto" : "À vista", ...colsParcela(0), ...colsParcela(1), situacao, "",
       ],
     ]);
     await adicionarLinhas(
@@ -75,13 +49,11 @@ export async function POST(req: Request) {
       ]),
     );
   } catch (e) {
-    console.error("[acamp] erro ao salvar na planilha", codigo, e, JSON.stringify({ codigo, d, boletos }));
-    if (!boletos.length) {
-      return Response.json(
-        { ok: false, erros: ["Não conseguimos registrar sua inscrição agora. Tente de novo em alguns minutos."] },
-        { status: 503 },
-      );
-    }
+    console.error("[acamp] erro ao salvar na planilha", codigo, e);
+    return Response.json(
+      { ok: false, erros: ["Não conseguimos registrar sua inscrição agora. Tente de novo em alguns minutos."] },
+      { status: 503 },
+    );
   }
 
   return Response.json({
@@ -92,7 +64,5 @@ export async function POST(req: Request) {
     itens: precos.itens,
     descontoFamilia: precos.descontoFamilia,
     parcelas,
-    boletos,
-    boletoPendente: Boolean(erroBoleto) && precos.total > 0,
   });
 }
