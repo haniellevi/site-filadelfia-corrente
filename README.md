@@ -27,8 +27,8 @@ parcela igual 30 dias depois), o 2x só para inscrições até 31/12/2026.
 ### Configuração
 
 1. Na planilha, Extensões > Apps Script: cole `apps-script/Inscricao2027.gs` (as instruções estão no topo do
-   arquivo), crie a propriedade `SEGREDO` e implante como App da Web.
-2. No Vercel (Settings > Environment Variables), cadastre `APPS_SCRIPT_URL` e `APPS_SCRIPT_SEGREDO`.
+   arquivo), implante como App da Web (a senha `SEGREDO` é opcional).
+2. No Vercel (Settings > Environment Variables), cadastre `APPS_SCRIPT_URL` (e `APPS_SCRIPT_SEGREDO`, se criou a senha).
 
 ### Desenvolvimento
 

@@ -4,8 +4,8 @@
  *
  * Como instalar (uma vez):
  * 1. Na planilha, abra Extensões > Apps Script, apague o que estiver lá e cole este arquivo.
- * 2. Em Configurações do projeto (engrenagem) > Propriedades do script, crie a propriedade
- *    SEGREDO com uma senha longa. Use a mesma senha na variável APPS_SCRIPT_SEGREDO do Vercel.
+ * 2. (Opcional, mais seguro) Em Configurações do projeto > Propriedades do script, crie a propriedade
+ *    SEGREDO com uma senha longa e use a mesma senha na variável APPS_SCRIPT_SEGREDO do Vercel.
  * 3. Implantar > Nova implantação > tipo "App da Web".
  *    Executar como: Eu. Quem pode acessar: Qualquer pessoa.
  * 4. Autorize, copie a URL do app da Web e coloque na variável APPS_SCRIPT_URL do Vercel.
@@ -26,7 +26,7 @@ function doPost(e) {
     return resposta({ ok: false, erro: 'json' });
   }
   var segredo = PropertiesService.getScriptProperties().getProperty('SEGREDO');
-  if (!segredo || dados.segredo !== segredo) return resposta({ ok: false, erro: 'nao autorizado' });
+  if (segredo && dados.segredo !== segredo) return resposta({ ok: false, erro: 'nao autorizado' });
   if (!Array.isArray(dados.linhas) || !dados.linhas.length) return resposta({ ok: false, erro: 'sem linhas' });
 
   var trava = LockService.getScriptLock();
