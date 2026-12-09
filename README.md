@@ -7,10 +7,10 @@ inscrição do ACAMP 2027. O resto do site vai ser construído depois.
 
 - Formulário: `public/acamp/inscricao.html`, servido em `/acamp/inscricao`. Página independente, sem framework.
   Abra `/acamp/inscricao#teste` para simular a data da inscrição (só muda a conta na tela).
-- `POST /api/acamp/inscricao`: valida, recalcula o valor no servidor (`lib/acamp/precos.ts`) e grava a inscrição
-  numa planilha do Google, nas abas "Inscrições" (pagador, total, parcelas) e "Participantes" (uma linha por
-  pessoa). As abas e os cabeçalhos são criados sozinhos na primeira inscrição. Os boletos são gerados pela
-  secretaria a partir da planilha.
+- `POST /api/acamp/inscricao`: valida, recalcula o valor no servidor (`lib/acamp/precos.ts`) e grava na aba
+  "inscrição 2027" da planilha ACAMPAMENTO - SECRETARIA, uma linha por pessoa. Os dados de pagamento da
+  inscrição (total, forma, parcelas) ficam só na primeira linha de cada inscrição. Quem grava é o Apps Script
+  em `apps-script/Inscricao2027.gs`. Os boletos são gerados pela secretaria a partir da planilha.
 
 ### Regras de valor
 
@@ -26,11 +26,9 @@ parcela igual 30 dias depois), o 2x só para inscrições até 31/12/2026.
 
 ### Configuração
 
-Variáveis em `.env.example`. Cadastre no Vercel (Settings > Environment Variables), nunca no repositório.
-
-1. Crie uma conta de serviço no Google Cloud com a API do Google Sheets ativada e gere uma chave JSON.
-2. Crie a planilha e compartilhe com o e-mail da conta de serviço como Editor.
-3. No Vercel, cadastre `GOOGLE_SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL` e `GOOGLE_PRIVATE_KEY`.
+1. Na planilha, Extensões > Apps Script: cole `apps-script/Inscricao2027.gs` (as instruções estão no topo do
+   arquivo), crie a propriedade `SEGREDO` e implante como App da Web.
+2. No Vercel (Settings > Environment Variables), cadastre `APPS_SCRIPT_URL` e `APPS_SCRIPT_SEGREDO`.
 
 ### Desenvolvimento
 
